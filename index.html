@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>esky-ppm2usb · El mando de un helicóptero como mando de simulador</title>
+<meta name="description" content="Adaptador de 2014–2015 que convierte la señal PPM del puerto de entrenador de una emisora HoneyBee King II (E-sky) en un mando USB para simuladores de vuelo. Arduino, V-USB y RcTrainer.">
+<meta property="og:title" content="esky-ppm2usb">
+<meta property="og:description" content="De la emisora de un helicóptero a un mando USB para el simulador, con Arduino.">
+<meta property="og:image" content="assets/img/osc/tek00012.webp">
+<meta name="theme-color" content="#0a0f1a">
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+<header class="top">
+  <nav aria-label="Secciones">
+    <a class="brand" href="#inicio">esky-ppm2usb</a>
+    <a href="#idea">Idea</a><a href="#senal">Señal</a><a href="#mediciones">Mediciones</a><a href="#codigo">Código</a><a href="#construir">Construir</a><a href="#hardware">Hardware</a><a href="#creditos">Créditos</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="hero" id="inicio">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="kicker">Proyecto de archivo · 2014–2015</p>
+      <h1>El mando de un helicóptero, como mando del simulador</h1>
+      <p class="lead">Un Arduino lee la señal PPM que sale por el puerto de entrenador de una emisora <strong>HoneyBee King II</strong> (E-sky, 41&nbsp;MHz, modo 1) y se presenta al ordenador como un gamepad USB de cuatro ejes. Así se podía practicar en un simulador de vuelo con las palancas reales. <strong>Funcionó.</strong></p>
+      <ul class="tags"><li>Arduino</li><li>PPM</li><li>V-USB</li><li>HID</li><li>Osciloscopio</li><li>GPL-2.0</li></ul>
+    </div>
+    <figure class="scope">
+      <img src="assets/img/osc/tek00012.webp" alt="Captura de osciloscopio Tektronix de la señal PPM de la emisora, con pulsos que caen de 5 V a 0 V" width="2048" height="1152">
+      <figcaption>Una de las capturas del 23 de junio de 2015: la señal PPM del entrenador.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="idea" class="wrap">
+  <h2>La idea</h2>
+  <p>Practicar con un helicóptero en un simulador es mucho más útil con la emisora de verdad que con teclado o ratón. El problema: la emisora no habla USB. Lo que sí ofrece es una salida de entrenador (<em>trainer</em>), que emite en cada ciclo la posición de todos los canales codificada en <strong>PPM</strong>, una secuencia de pulsos cuya separación en el tiempo es el valor de cada canal.</p>
+  <p>El adaptador mide esos tiempos y los reenvía como los ejes de un gamepad. El sistema operativo lo ve como un mando normal y el simulador no necesita nada especial.</p>
+
+  <figure class="diagram">
+    <svg viewBox="0 0 900 150" role="img" aria-labelledby="dg-t dg-d">
+      <title id="dg-t">Diagrama de bloques</title>
+      <desc id="dg-d">Emisora, señal PPM, Arduino con RcTrainer, V-USB con HIDJoy, USB, simulador.</desc>
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f5c842"/></marker></defs>
+      <g class="bx">
+        <rect x="6" y="30" width="150" height="90" rx="10"/><text x="81" y="68">Emisora</text><text x="81" y="90" class="sm">HoneyBee King II</text>
+        <rect x="236" y="30" width="170" height="90" rx="10"/><text x="321" y="68">Arduino</text><text x="321" y="90" class="sm">RcTrainer · INT1 (D3)</text>
+        <rect x="486" y="30" width="170" height="90" rx="10"/><text x="571" y="68">V-USB</text><text x="571" y="90" class="sm">HIDJoy · gamepad 4 ejes</text>
+        <rect x="736" y="30" width="158" height="90" rx="10"/><text x="815" y="68">PC</text><text x="815" y="90" class="sm">simulador de vuelo</text>
+      </g>
+      <g class="ln" marker-end="url(#ar)">
+        <line x1="158" y1="75" x2="232" y2="75"/><line x1="408" y1="75" x2="482" y2="75"/><line x1="658" y1="75" x2="732" y2="75"/>
+      </g>
+      <text x="197" y="56" class="tl">PPM</text><text x="447" y="56" class="tl">µs→0–255</text><text x="697" y="56" class="tl">USB</text>
+    </svg>
+  </figure>
+</section>
+
+<section id="senal" class="wrap">
+  <h2>Cómo es la señal</h2>
+  <p>La emisora es de 6 canales, y en cada trama de unos 25&nbsp;ms (medida con los cursores del osciloscopio) la señal baja de 5&nbsp;V a 0&nbsp;V en breves pulsos. Lo que separa un pulso del siguiente es el valor del canal, entre 1&nbsp;ms y 2&nbsp;ms aproximadamente. Mueve las palancas de este modelo para ver cómo cambia la trama y qué valor de 0 a 255 llegaría al ordenador.</p>
+  <div class="lab" id="lab">
+    <div class="controls">
+      <label>RY <small>palanca derecha, Y</small><input type="range" data-ch="0" min="1000" max="2000" value="1500"><output></output></label>
+      <label>RX <small>palanca derecha, X</small><input type="range" data-ch="1" min="1060" max="1900" value="1480"><output></output></label>
+      <label>LY <small>palanca izquierda, Y</small><input type="range" data-ch="2" min="980" max="1870" value="1425"><output></output></label>
+      <label>LX <small>palanca izquierda, X</small><input type="range" data-ch="3" min="1060" max="1900" value="1480"><output></output></label>
+    </div>
+    <svg id="ppm" viewBox="0 0 900 190" role="img" aria-label="Trama PPM simulada con siete pulsos"></svg>
+    <div class="out" id="out"></div>
+    <p class="note">Es un modelo ilustrativo: canales 4 y 5 fijos a 1500&nbsp;µs, pulsos de 0,3&nbsp;ms. Los límites de cada palanca son los medidos en 2015 (tabla de abajo).</p>
+  </div>
+</section>
+
+<section id="mediciones" class="wrap">
+  <h2>Mediciones con el osciloscopio</h2>
+  <p>Para saber qué rango daba cada palanca se midió la señal con un osciloscopio Tektronix el 23 de junio de 2015, entre las 14:20 y las 14:37. Las notas originales etiquetan solo algunas capturas; las demás quedan sin anotar.</p>
+  <div class="split">
+    <div>
+      <h3>Rangos por canal</h3>
+      <table class="rg">
+        <caption class="sr">Rango en microsegundos de cada canal</caption>
+        <thead><tr><th>Canal</th><th>Eje</th><th>Mínimo (µs)</th><th>Máximo (µs)</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>RY</td><td>1000</td><td>2000</td></tr>
+          <tr><td>1</td><td>RX</td><td>1060</td><td>1900</td></tr>
+          <tr><td>2</td><td>LY</td><td>980</td><td>1870</td></tr>
+          <tr><td>3</td><td>LX</td><td>1060</td><td>1900</td></tr>
+          <tr><td>4</td><td>Trim derecho</td><td>1020</td><td>2000</td></tr>
+        </tbody>
+      </table>
+      <p class="note">Los canales 0 a 3 son los que usa el código, de los 6 que emite la emisora. El trim se midió pero no se usa.</p>
+    </div>
+    <div>
+      <h3>Qué palanca es cada captura</h3>
+      <ul class="legend">
+        <li><b>tek00007, 00008</b> · palanca derecha, eje X</li>
+        <li><b>tek00011</b> · palanca derecha, eje Y (la 00010 se anotó pero no se conserva)</li>
+        <li><b>tek00012, 00013</b> · palanca izquierda, eje X</li>
+        <li><b>tek00001–00006, 00009</b> · sin anotar</li>
+      </ul>
+    </div>
+  </div>
+  <div class="gal" id="gal"></div>
+</section>
+
+<section id="codigo" class="wrap">
+  <h2>El código</h2>
+  <p>Hay un único sketch, <code>src/esky_ppm2usb/esky_ppm2usb.ino</code>, que unifica las tres versiones que había (<code>USBtx</code>, <code>USBtxEx</code> y <code>USBtx_capture</code>). Cada ciclo hace tres cosas: atiende el USB, lee cuatro canales y los escala de microsegundos a 0–255.</p>
+<pre><code>uint8_t lx = tx.getChannel(CH_LX, lxLo, lxHi, 0, 255);
+uint8_t ly = tx.getChannel(CH_LY, lyLo, lyHi, 0, 255);
+uint8_t rx = tx.getChannel(CH_RX, rxLo, rxHi, 0, 255);
+uint8_t ry = tx.getChannel(CH_RY, ryLo, ryHi, 0, 255);
+
+joy.writeGame(lx, ly, rx, ry);   // ejes X, Y, Z, Rx del gamepad</code></pre>
+  <ul class="plain">
+    <li>El modo de calibración con botón y LED, que venía de la versión <code>USBtxEx</code>, se activa con <code>#define ENABLE_CALIBRATION</code>. No se usó con la E-sky.</li>
+    <li>La versión de captura (<code>USBtx_capture</code>) solo añadía el puerto serie y ponía a cero el Timer1 para probar la captura de entrada. Esa parte no se conserva.</li>
+    <li>El gamepad HID tiene cuatro ejes de 8 bits (X, Y, Z y Rx), con valores de 0 a 255.</li>
+  </ul>
+</section>
+
+<section id="construir" class="wrap">
+  <h2>Construirlo</h2>
+  <div class="warn">
+    <strong>Aviso.</strong> Es un proyecto de archivo. No se ha recompilado desde 2015 y este repositorio no incluye todas las dependencias, así que el sketch no compila tal cual.
+  </div>
+  <ol class="steps">
+    <li><strong>RcTrainer</strong> (Mike McCauley, GPL v2). Va incluida en <code>lib/RcTrainer</code>; cópiala a tu carpeta de librerías de Arduino.</li>
+    <li><strong>HIDJoy</strong> (V-USB modificado por Rickey Ward). <em>No se incluye</em>: no declara licencia y en la carpeta del proyecto faltan archivos (<code>HIDJoy.h</code>, <code>usbdrv.c</code>, <code>usbdrv.h</code>, <code>usbconfig.h</code>). Descárgala de <a href="https://instructables.com/RC-Transmitter-to-USB-Gamepad-Using-Arduino" rel="noopener">el proyecto original en Instructables</a>.</li>
+    <li><strong>Parche de interrupciones.</strong> V-USB usa el vector <code>INT0_VECTOR</code> y RcTrainer necesita <code>attachInterrupt()</code>. Hay que sustituir el <code>WInterrupts.c</code> del núcleo de Arduino (<code>hardware/avr/cores/arduino/</code>) por el que acompaña a HIDJoy, para que no se redefina ese vector.</li>
+    <li><strong>Importante:</strong> en el sketch, <code>#include &lt;HIDJoy.h&gt;</code> debe ir antes que <code>#include &lt;RcTrainer.h&gt;</code>.</li>
+    <li>Ajusta los rangos del sketch a tu emisora o activa la calibración.</li>
+  </ol>
+</section>
+
+<section id="hardware" class="wrap">
+  <h2>Hardware</h2>
+  <p>Se diseñó un esquema y una placa, <strong>ppm2usb</strong>, con DxDesigner 7.9.4. Los archivos de diseño están en formato propietario y todavía no se han exportado, por lo que aquí aún no hay esquema, imagen de la placa ni fotos del montaje.</p>
+  <p>Está pendiente en <a class="issue-link" data-issue="2" href="docs/issues/002-documentar-hardware.md">la tarea «Añadir esquema, PCB y fotos»</a>.</p>
+</section>
+
+<section id="futuro" class="wrap">
+  <h2>Siguiente paso, si algún día</h2>
+  <p>El adaptador solo está ajustado a una emisora. La idea de generalizarlo (perfiles de emisora, autocalibración, una placa con USB nativo) está recogida en <a class="issue-link" data-issue="1" href="docs/issues/001-generalizar-otras-emisoras.md">una tarea del repositorio</a>.</p>
+</section>
+
+<section id="creditos" class="wrap credits">
+  <h2>Créditos y licencia</h2>
+  <ul class="plain">
+    <li><strong>Adaptación a la emisora E-sky, medidas, esquema y placa:</strong> Juan Manuel Gómez López, 2014–2015.</li>
+    <li><strong>Idea y código base:</strong> <em>RC Transmitter to USB Gamepad Using Arduino</em>, de Rickey Ward (USBtx y HIDJoy).</li>
+    <li><strong>RcTrainer:</strong> Mike McCauley, <a href="http://www.airspayce.com/mikem/arduino/RcTrainer" rel="noopener">airspayce.com</a>.</li>
+    <li><strong>V-USB:</strong> Objective Development, <a href="https://www.obdev.at/vusb/" rel="noopener">obdev.at/vusb</a>.</li>
+  </ul>
+  <p>El repositorio se publica con licencia <strong>GPL-2.0</strong>, porque RcTrainer y V-USB lo exigen. Los detalles de cada componente están en <a href="NOTICE.md">NOTICE.md</a>. Las capturas del osciloscopio son del autor.</p>
+</section>
+</main>
+
+<footer><div class="wrap">esky-ppm2usb · proyecto de 2014–2015 · <a href="README.md">README</a> · <a class="issue-link" data-issue="" href="docs/issues/">tareas pendientes</a></div></footer>
+
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Captura ampliada">
+  <button class="x" aria-label="Cerrar">×</button><button class="pv" aria-label="Anterior">‹</button><button class="nx" aria-label="Siguiente">›</button>
+  <figure><img alt=""><figcaption></figcaption></figure>
+</div>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

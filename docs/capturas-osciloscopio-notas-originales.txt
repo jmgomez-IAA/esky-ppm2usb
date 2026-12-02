@@ -1,0 +1,12 @@
+ 
+tek00007.png  => Palanca Derecha (Moviento Ejex X) 
+tek00008.png  => Palanca Derecha (Moviento Ejex X)
+
+tek00010.png  => Palanca Derecha (Moviento Ejex Y)
+tek00011.png  => Palanca Derecha (Moviento Ejex Y)
+
+tek00012.png  => Palanca Izquierda (Moviento Ejex X)
+tek00013.png  => Palanca Izquierda (Moviento Ejex X)
+
+tek0000.png  => Palanca Izquierda (Moviento Ejex X)
+tek0000.png  => Palanca Izquierda (Moviento Ejex X)
